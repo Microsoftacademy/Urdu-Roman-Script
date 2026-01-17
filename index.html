@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urdu to Roman Converter (Pro UI)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- COPYING LAYOUT #1 STYLES --- */
+        :root {
+            --primary-color: #4a90e2;
+            --hover-color: #357abd;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333;
+            --shadow-light: 0 4px 15px rgba(0,0,0,0.05);
+            --shadow-hover: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-color);
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 550px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow-light);
+            transition: transform 0.3s ease;
+        }
+
+        .container:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-5px);
+        }
+
+        header h1 {
+            text-align: center;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        header p {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        /* Input Section */
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        /* Styling the Textarea to look like the input from Layout 1 */
+        textarea {
+            width: 100%;
+            padding: 15px 50px 15px 20px; /* Padding for mic icon */
+            border: 2px solid #eee;
+            border-radius: 12px;
+            outline: none;
+            font-size: 1.4rem; /* Big font for Urdu */
+            font-family: 'Noto Nastaliq Urdu', serif;
+            direction: rtl;
+            min-height: 100px;
+            resize: none;
+            transition: all 0.3s ease;
+            color: #333;
+        }
+
+        textarea:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 8px rgba(74, 144, 226, 0.2);
+        }
+
+        textarea::placeholder {
+            font-family: 'Noto Nastaliq Urdu', serif;
+            color: #ccc;
+            font-size: 1.1rem;
+        }
+
+        .mic-btn {
+            position: absolute;
+            left: 15px; /* Left side because Urdu is RTL */
+            bottom: 15px;
+            background: white;
+            border: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            transition: transform 0.2s;
+            padding: 5px;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .mic-btn:hover {
+            transform: scale(1.2);
+            background: #eef4fc;
+        }
+
+        /* Result Section (Card Style) */
+        .result {
+            display: none; /* Hidden initially */
+            animation: fadeIn 0.5s ease;
+            margin-top: 20px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-label {
+            font-size: 0.8rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .roman-text {
+            font-size: 1.2rem;
+            color: var(--primary-color);
+            line-height: 1.6;
+            background: #f8fcfb;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .copy-btn {
+            margin-top: 15px;
+            width: 100%;
+            padding: 12px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        .copy-btn:hover {
+            background: var(--hover-color);
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Urdu Converter</h1>
+        <p>Type Urdu & Get Roman (English)</p>
+    </header>
+
+    <div class="search-box">
+        <textarea id="urduInput" placeholder="یہاں اردو لکھیں..." oninput="convertText()"></textarea>
+        <button class="mic-btn" onclick="startVoiceInput()" title="Speak Urdu">🎤</button>
+    </div>
+
+    <div class="result" id="resultCard">
+        <span class="result-label">Roman English Result:</span>
+        <div class="roman-text" id="romanOutput">
+            ...
+        </div>
+        <button class="copy-btn" onclick="copyResult()">Copy Text</button>
+    </div>
+</div>
+
+<script>
+    // --- 1. MAPPING LOGIC (Urdu -> Roman) ---
+    const urduMap = {
+        'ا': 'a', 'آ': 'aa', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ٹ': 't', 'ث': 's',
+        'ج': 'j', 'چ': 'ch', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ڈ': 'd', 'ذ': 'z',
+        'ر': 'r', 'ڑ': 'r', 'ز': 'z', 'ژ': 'zh', 'س': 's', 'ش': 'sh', 'ص': 's',
+        'ض': 'z', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q',
+        'ک': 'k', 'گ': 'g', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ں': 'n', 'و': 'o',
+        'ہ': 'h', 'ھ': 'h', 'ء': "'", 'ی': 'i', 'ے': 'ay', '۔': '.', '،': ',',
+        '؟': '?', '!': '!', '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
+        '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9', ' ': ' ', '\n': '\n'
+    };
+
+    const specialCombos = {
+        'بھ': 'bh', 'پھ': 'ph', 'تھ': 'th', 'ٹھ': 'th', 'جھ': 'jh', 'چھ': 'chh',
+        'دھ': 'dh', 'ڈھ': 'dh', 'کھ': 'kh', 'گھ': 'gh', 'لھ': 'lh', 'مھ': 'mh', 'نھ': 'nh'
+    };
+
+    const urduInput = document.getElementById('urduInput');
+    const resultCard = document.getElementById('resultCard');
+    const romanOutput = document.getElementById('romanOutput');
+
+    function convertText() {
+        let text = urduInput.value;
+        
+        // Show/Hide Result Card
+        if (text.trim().length > 0) {
+            resultCard.style.display = 'block';
+            let converted = convertUrduToRoman(text);
+            romanOutput.innerText = converted;
+        } else {
+            resultCard.style.display = 'none';
+        }
+    }
+
+    function convertUrduToRoman(text) {
+        let result = "";
+        let i = 0;
+        while (i < text.length) {
+            let twoChars = text[i] + (text[i+1] || "");
+            
+            if (specialCombos[twoChars]) {
+                result += specialCombos[twoChars];
+                i += 2;
+            } else if (urduMap[text[i]]) {
+                // Logic for Waw (و)
+                if (text[i] === 'و') {
+                   if(i === 0 || text[i-1] === ' ') result += 'w';
+                   else result += 'o';
+                } 
+                // Logic for Yeh (ی) - start of word 'y', middle 'i'
+                else if (text[i] === 'ی') {
+                    if(i === 0 || text[i-1] === ' ') result += 'y';
+                    else result += 'i';
+                }
+                else {
+                    result += urduMap[text[i]];
+                }
+                i++;
+            } else {
+                result += text[i];
+                i++;
+            }
+        }
+        return result;
+    }
+
+    // --- 2. VOICE INPUT (Urdu Language) ---
+    function startVoiceInput() {
+        if (!('webkitSpeechRecognition' in window)) {
+            alert("Please use Google Chrome.");
+            return;
+        }
+        const recognition = new webkitSpeechRecognition();
+        recognition.lang = 'ur-PK'; // Urdu Pakistan
+        recognition.interimResults = false;
+
+        urduInput.placeholder = "سن رہا ہوں... (Listening)";
+        
+        recognition.start();
+
+        recognition.onresult = function(event) {
+            const speechResult = event.results[0][0].transcript;
+            urduInput.value += speechResult + " ";
+            convertText(); // Trigger conversion
+            urduInput.placeholder = "یہاں اردو لکھیں...";
+        };
+
+        recognition.onerror = function() {
+            urduInput.placeholder = "دوبارہ کوشش کریں...";
+        };
+        recognition.onend = function() {
+             urduInput.placeholder = "یہاں اردو لکھیں...";
+        };
+    }
+
+    // --- 3. COPY FUNCTION ---
+    function copyResult() {
+        navigator.clipboard.writeText(romanOutput.innerText);
+        alert("Roman text copied!");
+    }
+
+</script>
+
+</body>
+</html>
